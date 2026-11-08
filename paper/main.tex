@@ -5,15 +5,14 @@
 \usepackage[margin=2.3cm]{geometry}
 \usepackage{graphicx,booktabs,amsmath,amssymb,caption,float,hyperref,enumitem,placeins}
 \captionsetup{font=small,labelfont=bf}
-\graphicspath{{../results/figures/}}
-\newcommand{\TAB}[1]{\input{../results/tables/#1.tex}}
+\graphicspath{{../results/figures/}{results/figures/}{figures/}}
 \title{\bfseries A Comprehensive Experimental Comparison of Hexagonal and Square Sampling\\ for Digital Image Processing}
 \author{Digital Image Processing Course Project}
 \date{}
 \begin{document}
 \maketitle
 \begin{abstract}
-Digital image processing is almost universally built on the square pixel grid, although the hexagonal lattice offers six equidistant neighbours, higher rotational symmetry and, in theory, 13.4\% fewer samples for isotropically band-limited signals. Whether these properties give measurable benefits in practice is rarely tested under controlled conditions. We build a complete, open implementation of a hexagonal processing pipeline (lattice representation, neighbourhood operators, square$\leftrightarrow$hexagonal resampling, filtering, edge detection, sharpening, morphology) in which \emph{every operator is written once and run unchanged on both lattices}, and compare the two lattices at equal sample density using analytic test scenes (no resampling), a sensor model for natural images, and seven families of metrics. Our findings are nuanced. (i)~For small, unsmoothed operators (3$\times$3 Sobel, central differences, small mean filters) the hexagonal lattice is dramatically more isotropic: gain anisotropy of $14$--$20\%$ and gradient-direction errors of $2.7^\circ$ on the square lattice drop to $<0.5\%$ and $0.07^\circ$. (ii)~Against well-designed square operators (Scharr, Gaussian-derivative with $\sigma\!\ge\!1$) the advantage disappears. (iii)~On natural images, denoising, sharpening and edge-detection quality are the same within about $0.2$~dB for matched operators; hexagonal sampling gives no sample-count reduction because natural images are not isotropically band-limited. (iv)~Reconstruction onto a square grid is the dominant confound: with a tensor-product cubic spline the hexagonal pipeline loses $3.9$~dB in round-trip PSNR, whereas with an isotropic kernel it \emph{gains} $1.4$~dB and its rotation-equivariance error drops by $16$--$34\%$ for gradient and sharpening pipelines. (v)~Generic hexagonal operators cost $1.0$--$1.5\times$ their square counterparts and lack the optimised library support square operators enjoy.
+Digital image processing is almost universally built on the square pixel grid, although the hexagonal lattice offers six equidistant neighbours, higher rotational symmetry and, in theory, 13.4\% fewer samples for isotropically band-limited signals. Whether these properties give measurable benefits in practice is rarely tested under controlled conditions. We build a complete, open implementation of a hexagonal processing pipeline (lattice representation, neighbourhood operators, square$\leftrightarrow$hexagonal resampling, filtering, edge detection, sharpening, morphology) in which \emph{every operator is written once and run unchanged on both lattices}, and compare the two lattices at equal sample density using analytic test scenes (no resampling), a sensor model for natural images, and seven families of metrics. Our findings are nuanced. (i)~For small, unsmoothed operators (Sobel-type gradients, central differences, small mean filters) the hexagonal lattice is dramatically more isotropic: gain anisotropy of $14$--$20\%$ and gradient-direction errors of $2.7^\circ$ on the square lattice drop to $0.4$--$1.4\%$ and $0.07^\circ$. (ii)~Against well-designed square operators (Scharr, Gaussian-derivative with $\sigma\!\ge\!1$) the advantage disappears. (iii)~On natural images, denoising, sharpening and edge-detection quality are the same within about $0.1$~dB for matched operators; hexagonal sampling gives no sample-count reduction because natural images are not isotropically band-limited. (iv)~Reconstruction onto a square grid is the dominant confound: with a tensor-product cubic spline the hexagonal pipeline loses $3.9$~dB in round-trip PSNR, whereas with an isotropic kernel it \emph{gains} $2.7$~dB (and, best kernel against best kernel, still leads by $1.0$~dB) and its rotation-equivariance error drops by $16$--$34\%$ for gradient and sharpening pipelines. (v)~Generic hexagonal operators cost $0.8$--$1.5\times$ their square counterparts and lack the optimised library support square operators enjoy.
 \end{abstract}
 
 \section{Introduction}
@@ -31,31 +30,43 @@ These facts are well known, but the practical question remains: \emph{when hexag
 
 \paragraph{Spectral properties.} Sampling replicates the spectrum on the reciprocal lattice; a plane wave is alias-free iff its frequency lies in the Voronoi cell (Brillouin zone) of the origin. At equal density both zones have area~1, but the square zone has inscribed radius $0.500$ and circumscribed radius $0.707$ cycles/px (a 41\% direction-dependence), the hexagonal one $0.537$ and $0.620$ (15\%) (Table~\ref{tab:alias}, Fig.~\ref{fig:samp}). A circular band limit therefore costs $(0.500/0.537)^2=0.866$ times as many samples on the hexagonal lattice.
 
-\TAB{t9_alias}
+\begin{table}[t]
+\centering\small
+\caption{Brillouin-zone geometry of the two lattices at equal sample density (cycles per pixel pitch).}\label{tab:alias}
+\begin{tabular}{lrrrr}
+\toprule
+lattice & inscribed radius & circumscribed radius & bz area & rel samples for circular band \\
+\midrule
+square & 0.5000 & 0.7071 & 1.0001 & 1.0000 \\
+hexagonal & 0.5373 & 0.6204 & 1.0001 & 0.8660 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Implementation}
 \subsection{Hexagonal representation}
 Samples are stored in an ordinary array \texttt{data[r,c]} in the ``odd-row'' offset layout with physical position $x=x_0+d(c+\tfrac12(r\&1))$, $y=y_0+d\tfrac{\sqrt3}{2}r$. Neighbours are addressed by axial offsets $(\Delta q,\Delta r)$ with physical displacement $d(\Delta q+\Delta r/2,\;\Delta r\sqrt3/2)$; the column of the neighbour in the stored array is $c+\Delta q+\lfloor(r+\Delta r)/2\rfloor-\lfloor r/2\rfloor$, which removes the parity case distinction. The six first-ring offsets are $(\pm1,0),(0,\pm1),(1,-1),(-1,1)$. A lattice object (square or hexagonal) exposes \texttt{positions()}, \texttt{offsets($\rho$)} (all lattice vectors within physical radius $\rho$) and \texttt{shifted(data,a,b)}; borders are edge-replicated and always excluded from evaluation by a margin.
 
 \subsection{Square$\leftrightarrow$hexagonal conversion}
-\textbf{Square$\to$hex:} lattice positions are evaluated on the (prefiltered) square image with a cubic spline. The hexagonal lattice covers the footprint of the image and is centred on it, giving a sample count within 0.5\% of the square grid. \textbf{Hex$\to$square:} we implement two reconstruction kernels. \emph{Cubic spline}: since a hexagonal lattice is a linear image of a regular grid, each target point is mapped to fractional axial coordinates and a tensor-product cubic spline is evaluated on the axial array (no triangulation). \emph{Isotropic jinc}: $h(r)=a f_c J_1(2\pi f_c r)/r\cdot\mathrm{sinc}(r/R)$ with $f_c=1/\sqrt{\pi a}$ ($a$ = cell area) and $R=5.5$, the 2-D analogue of Lanczos interpolation. It is the \emph{same function of physical distance} on both lattices and respects the lattice symmetry; weights are pre-computed for a fixed query set.
+\textbf{Square$\to$hex:} lattice positions are evaluated on the (prefiltered) square image with a cubic spline. The hexagonal lattice covers the footprint of the image and is centred on it, giving a sample count within 0.5\% of the square grid. \textbf{Hex$\to$square:} we implement two reconstruction kernels. \emph{Cubic spline}: since a hexagonal lattice is a linear image of a regular grid, each target point is mapped to fractional axial coordinates and a tensor-product cubic spline is evaluated on the axial array (no triangulation). \emph{Isotropic jinc}: $h(r)=a f_c J_1(2\pi f_c r)/r\cdot\mathrm{sinc}(r/R)$ with $f_c=1/\sqrt{\pi a}$ ($a$ = cell area) and $R=5.5$, the 2-D analogue of Lanczos interpolation \cite{duchon79}. It is the \emph{same function of physical distance} on both lattices and respects the lattice symmetry; weights are pre-computed for a fixed query set.
 
 \subsection{Lattice-generic operators}
 All operators use only the lattice offsets and the physical offset coordinates:
 \begin{itemize}[nosep]
 \item \textbf{Smoothing:} mean over all lattice points within radius $\rho$; Gaussian with weights $\exp(-|x|^2/2\sigma^2)$ truncated at $3\sigma$, normalised.
-\item \textbf{Gradients:} (a)~\emph{central}: least-squares plane through the first-ring neighbours---this is the classical central difference on the square lattice (4 neighbours) and the 6-neighbour gradient $\nabla f\approx\frac{1}{3d}\sum_k (f_k-f_0)\mathbf u_k$ on the hexagonal one; (b)~\emph{Sobel-type}: binomial smoothing ($[1\,2\,1]^T[1\,2\,1]/16$ on the square lattice; centre weight 2 and ring weights 1, divided by 8, on the hexagonal one) followed by (a)---the square version is exactly Sobel; (c)~\emph{derivative of Gaussian} (DoG), $\sigma\in\{1,1.5\}$, normalised to give unit response on a unit ramp; (d)~Scharr (square only) as a rotation-optimised square reference.
+\item \textbf{Gradients:} (a)~\emph{central}: least-squares plane through the first-ring neighbours---this is the classical central difference on the square lattice (4 neighbours) and the 6-neighbour gradient $\nabla f\approx\frac{1}{3d}\sum_k (f_k-f_0)\mathbf u_k$ on the hexagonal one; (b)~\emph{Sobel-type}: binomial smoothing ($[1\,2\,1]^T[1\,2\,1]/16$ on the square lattice; centre weight 2 and ring weights 1, divided by 8, on the hexagonal one) followed by (a). Note that on the square lattice this composition has a $5\times5$ support and is therefore \emph{not} the classical $3\times3$ Sobel operator; we call it ``Sobel-type throughout. Because the smoothing multiplies both gradient components by the same factor, its gradient-direction error is identical to that of the central difference on the same lattice (Table~\ref{tab:iso}); (c)~\emph{derivative of Gaussian} (DoG), $\sigma\in\{1,1.5\}$, normalised to give unit response on a unit ramp; (d)~Scharr \cite{scharr00} (square only) as a rotation-optimised square reference.
 \item \textbf{Sharpening:} unsharp masking $f+\alpha(f-G_\sigma f)$ and Laplacian sharpening $f-\alpha\nabla^2 f$ with the isotropic 9-point square stencil $[1\,4\,1;4\,{-20}\,4;1\,4\,1]/6$ and the 7-point hexagonal stencil $\tfrac{2}{3d^2}\sum_k(f_k-f_0)$ (both exact for $x^2$).
-\item \textbf{Morphology:} erosion/dilation as min/max over the structuring element ``all lattice points within radius $\rho$'' (a digital disk); opening and closing by composition.
+\item \textbf{Morphology:} erosion/dilation as min/max over the structuring element ``all lattice points within radius $\rho$'' (a digital disk \cite{serra82}); opening and closing by composition.
 \end{itemize}
 All gradient and Laplacian operators are unit-tested to be exact on linear/quadratic functions on both lattices (\texttt{tests/}).
 
+\label{sec:impl-note}
 \section{Experimental Methodology}
 Differences between the lattices can come from (a)~the neighbourhood geometry, which is what we wish to measure, or (b)~resampling and reconstruction, which is an artefact of working with square-pixel data. We therefore use three complementary protocols.
 
 \paragraph{P1: native analytic scenes (Exp.~1, 2, 4, 5c).} Gratings and shapes (a disk and squares seen through a Gaussian PSF of $\sigma=0.7$~px, $I=\Phi(-\mathrm{sd}/\sigma)$) are evaluated \emph{directly} at the sample positions of each lattice; i.i.d.\ Gaussian noise is added per sample. No resampling is involved and the ground truth is exact.
 
-\paragraph{P2: sensor model for natural images (Exp.~3, 5b).} Six natural scenes (cameraman, astronaut, moon, coins, cat, rocket; grey) are held as $512^2$ ``continuous'' images, Gaussian-prefiltered ($\sigma=0.5$ sensor pixel), and sampled on the $256^2$ square lattice and on the hexagonal lattice with 65{,}450 samples. Noise is added per sample on each lattice. Operators run natively on each lattice and the result is reconstructed onto the common $512^2$ evaluation grid, where it is compared (PSNR/SSIM, 16-pixel margin) with the same reference. Reconstruction uses either the cubic spline or the jinc kernel; \emph{all natural-image results are reported for both}.
+\paragraph{P2: sensor model for natural images (Exp.~3, 5b).} Six natural scenes (cameraman, astronaut, moon, coins, cat, rocket; grey; from \texttt{scikit-image} \cite{skimage}) are held as $512^2$ ``continuous'' images, Gaussian-prefiltered ($\sigma=0.5$ sensor pixel), and sampled on the $256^2$ square lattice and on the hexagonal lattice with 65{,}450 samples. Noise is added per sample on each lattice. Operators run natively on each lattice and the result is reconstructed onto the common $512^2$ evaluation grid, where it is compared (PSNR/SSIM, 16-pixel margin) with the same reference. Reconstruction uses either the cubic spline or the jinc kernel; \emph{all natural-image results are reported for both}.
 
 \paragraph{P3: round-trip controls.} Sampling followed immediately by reconstruction (no operator) measures the intrinsic loss of each lattice+kernel combination.
 
@@ -63,22 +74,72 @@ Differences between the lattices can come from (a)~the neighbourhood geometry, w
 
 \section{Results}
 \subsection{Isotropy of operators on plane waves}
-Figure~\ref{fig:gain} shows the gain of three operators as a function of the orientation of a 0.2 cycles/px grating. The square-lattice Sobel, central-difference and $3{\times}3$ mean operators vary by 6--8\% around their means with a period of $90^\circ$, whereas the hexagonal analogues vary by $<0.5\%$ (six-fold ripple). Table~\ref{tab:iso} gives the numbers: the gradient-direction error is $2.7^\circ$ (max $4.3^\circ$) on the square lattice and $0.07^\circ$ on the hexagonal one. A larger mean filter (disk of radius 2) goes from 19.8\% anisotropy to 1.4\%. \textbf{However, this is not a universal property of hexagonal sampling}: Scharr (0.58\%) and a Gaussian-derivative with $\sigma=1$ (0.45\% vs 0.56\%) are as isotropic on the square lattice, and for DoG with $\sigma=1.5$ the hexagonal operator is slightly \emph{worse} (1.44\% vs 0.44\%), as is the hexagonal Gaussian at $\sigma=1.5$ (1.63\% vs 0.32\%). The hexagonal advantage is therefore largest for the \emph{small}, unoptimised kernels that are common in practice, and is lost against optimised or strongly smoothed square operators.
+Figure~\ref{fig:gain} shows the gain of three operators as a function of the orientation of a 0.2 cycles/px grating. The square-lattice Sobel-type and central-difference operators show a peak-to-peak gain variation $(\max-\min)/\text{mean}$ of 14--16\%, and the $3{\times}3$ mean filter of 5.2\%, with a period of $90^\circ$, whereas the hexagonal analogues vary by $<0.5\%$ (six-fold ripple). Table~\ref{tab:iso} gives the numbers: the gradient-direction error is $2.7^\circ$ (max $4.3^\circ$) on the square lattice and $0.07^\circ$ on the hexagonal one (identical for central and Sobel-type gradients, see Sect.~\ref{sec:impl-note}). A larger mean filter (disk of radius 2) goes from 19.8\% anisotropy to 1.4\%. \textbf{However, this is not a universal property of hexagonal sampling}: Scharr (0.58\%) and a Gaussian-derivative with $\sigma=1$ (0.45\% on the square lattice vs 0.56\% on the hexagonal one) are as isotropic on the square lattice, and for DoG with $\sigma=1.5$ the hexagonal operator is slightly \emph{worse} (1.44\% vs 0.44\%), as is the hexagonal Gaussian at $\sigma=1.5$ (1.63\% vs 0.32\%). The hexagonal advantage is therefore largest for the \emph{small}, unoptimised kernels that are common in practice, and is lost against optimised or strongly smoothed square operators.
 
 \begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig02_gain_vs_orientation}
 \caption{Operator gain (relative to its mean) versus orientation of a 0.2 cycles/px grating sampled natively on each lattice.}\label{fig:gain}\end{figure}
-\TAB{t1_isotropy}
+\begin{table}[t]
+\centering\small
+\caption{Directional (an)isotropy of operators on plane waves of 0.2 cycles/px sampled natively on each lattice. Gain anisotropy = (max-min)/mean over 60 orientations; lat. = sq(uare)/hex(agonal).}\label{tab:iso}
+\begin{tabular}{lllrrrr}
+\toprule
+type & operator & lat. & mean gain & aniso. [\%] & dir. err. mean [$^\circ$] & dir. err. max [$^\circ$] \\
+\midrule
+gradient & central & hex & 0.789 & 0.402 & 0.074 & 0.118 \\
+gradient & central & squ & 0.816 & 14.293 & 2.710 & 4.272 \\
+gradient & dog s1.0 & hex & 0.478 & 0.559 & 0.125 & 0.198 \\
+gradient & dog s1.0 & squ & 0.487 & 0.453 & 0.119 & 0.197 \\
+gradient & dog s1.5 & hex & 0.187 & 1.437 & 0.479 & 0.758 \\
+gradient & dog s1.5 & squ & 0.178 & 0.436 & 0.082 & 0.173 \\
+gradient & scharr & squ & 0.755 & 0.577 & 0.196 & 0.308 \\
+gradient & sobel & hex & 0.548 & 0.349 & 0.074 & 0.118 \\
+gradient & sobel & squ & 0.539 & 15.824 & 2.710 & 4.272 \\
+smooth & gauss s1.0 & hex & 0.460 & 0.182 & -- & -- \\
+smooth & gauss s1.0 & squ & 0.463 & 0.257 & -- & -- \\
+smooth & gauss s1.5 & hex & 0.169 & 1.632 & -- & -- \\
+smooth & gauss s1.5 & squ & 0.169 & 0.322 & -- & -- \\
+smooth & mean r2 & hex & 0.367 & 1.405 & -- & -- \\
+smooth & mean r2 & squ & 0.366 & 19.805 & -- & -- \\
+smooth & mean small & hex & 0.652 & 0.065 & -- & -- \\
+smooth & mean small & squ & 0.554 & 5.181 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
 \begin{figure}[t]\centering\includegraphics[width=0.85\textwidth]{fig03_anisotropy_vs_frequency}
 \caption{Gain anisotropy versus spatial frequency (log scale). Differences grow with frequency; very small gains (e.g.\ $\sigma=1.5$ at 0.3 cycles/px) make the percentage unstable.}\end{figure}
 
 \subsection{Edge detection}
-\paragraph{Analytic shapes.} On a disk, whose boundary contains every orientation, the unsmoothed central-difference gradient responds with direction-dependent magnitude on the square lattice but nearly uniformly on the hexagonal lattice (Fig.~\ref{fig:polar}). Gradient-direction error is $0.17^\circ$ vs $1.65^\circ$ (noise-free) and $14.25^\circ$ vs $18.38^\circ$ at noise $\sigma=0.2$ (Table~\ref{tab:edges}). Best-F1 for rotated squares at noise 0.2 is 0.686 vs 0.496. Part of this advantage is simply that the hexagonal operator averages six rather than four neighbours. Once smoothing is included (Sobel-type, DoG), the lattices become indistinguishable: F1 0.978 vs 0.977 (Sobel) and 0.983 vs 0.982 (DoG $\sigma=1$) at noise 0.2, and direction errors within $0.3^\circ$ of each other. Scharr, which smooths less than Sobel, lies in between (F1 0.750 at noise 0.2): better than the central difference on either lattice (0.498 square, 0.684 hexagonal) but worse than Sobel (0.977). The standard deviation of F1 over the 18 square orientations is small ($\le0.005$ for smoothed operators at low noise) and not systematically different between lattices; with three trials per orientation this quantity is noise-dominated and we do not draw conclusions from it.
+\paragraph{Analytic shapes.} On a disk, whose boundary contains every orientation, the unsmoothed central-difference gradient responds with direction-dependent magnitude on the square lattice but nearly uniformly on the hexagonal lattice (Fig.~\ref{fig:polar}). Gradient-direction error is $0.17^\circ$ vs $1.65^\circ$ (noise-free) and $14.25^\circ$ vs $18.38^\circ$ at noise $\sigma=0.2$ (Table~\ref{tab:edges}). Best-F1 for rotated squares at noise 0.2 is 0.686 vs 0.496 (hexagonal vs square throughout this paragraph). Part of this advantage is plausibly that the hexagonal operator averages six rather than four neighbours, although we did not isolate this with an ablation. Once smoothing is included (Sobel-type, DoG), the lattices become indistinguishable: F1 0.977 vs 0.978 (Sobel-type) and 0.982 vs 0.983 (DoG $\sigma=1$) at noise 0.2, and direction errors within $0.3^\circ$ of each other. Scharr, which smooths less than Sobel, lies in between (F1 0.752 at noise 0.2): better than the central difference on either lattice (0.496 square, 0.686 hexagonal) but worse than the Sobel-type operator (0.978 on the square lattice). The standard deviation of F1 over the 18 square orientations is small ($\le0.007$ at noise up to 0.2) and not systematically different between lattices; with three trials per orientation this quantity is noise-dominated and we do not draw conclusions from it.
 
 \begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig04_disk_polar_response}
 \caption{Normalised gradient magnitude along the boundary of a disk as a function of the direction of the edge normal (noise-free).}\label{fig:polar}\end{figure}
 \begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig05_edge_detection}
 \caption{Edge-detection accuracy on analytic shapes versus noise.}\end{figure}
-\TAB{t2_edges}
+\begin{table}[t]
+\centering\small
+\caption{Edge detection on analytic shapes: gradient-direction error on a disk (degrees), best F1 on rotated squares, and standard deviation of F1 over square orientation. sq/hex = square/hexagonal lattice.}\label{tab:edges}
+\begin{tabular}{lrrrrrrr}
+\toprule
+op & noise & angle err hex & angle err squ & F1 hex & F1 squ & F1 sd(angle) hex & F1 sd(angle) squ \\
+\midrule
+central & 0.000 & 0.170 & 1.650 & 0.984 & 0.987 & 0.007 & 0.003 \\
+central & 0.200 & 14.250 & 18.380 & 0.686 & 0.496 & 0.006 & 0.019 \\
+central & 0.400 & 27.820 & 32.670 & 0.230 & 0.156 & 0.007 & 0.008 \\
+dog s1.0 & 0.000 & 0.050 & 0.050 & 0.985 & 0.986 & 0.005 & 0.002 \\
+dog s1.0 & 0.200 & 6.510 & 6.410 & 0.982 & 0.983 & 0.006 & 0.002 \\
+dog s1.0 & 0.400 & 13.360 & 13.470 & 0.707 & 0.701 & 0.008 & 0.008 \\
+dog s1.5 & 0.000 & 0.050 & 0.020 & 0.985 & 0.986 & 0.006 & 0.001 \\
+dog s1.5 & 0.200 & 3.760 & 3.620 & 0.985 & 0.986 & 0.006 & 0.001 \\
+dog s1.5 & 0.400 & 7.550 & 7.430 & 0.962 & 0.963 & 0.004 & 0.004 \\
+scharr & 0.000 & -- & 0.160 & -- & 0.986 & -- & 0.002 \\
+scharr & 0.200 & -- & 12.540 & -- & 0.752 & -- & 0.006 \\
+scharr & 0.400 & -- & 25.900 & -- & 0.269 & -- & 0.007 \\
+sobel & 0.000 & 0.030 & 0.980 & 0.985 & 0.986 & 0.006 & 0.002 \\
+sobel & 0.200 & 7.230 & 7.130 & 0.977 & 0.978 & 0.006 & 0.003 \\
+sobel & 0.400 & 14.940 & 15.060 & 0.636 & 0.636 & 0.009 & 0.021 \\
+\bottomrule
+\end{tabular}
+\end{table}
 \begin{figure}[t]\centering\includegraphics[width=0.9\textwidth]{fig11_edge_maps}
 \caption{Gradient-magnitude maps of a rotated square at noise $\sigma=0.25$, computed natively on each lattice (hexagonal maps drawn as hexagons).}
 \end{figure}
@@ -86,55 +147,189 @@ Figure~\ref{fig:gain} shows the gain of three operators as a function of the ori
 \paragraph{Natural images.} Against the pseudo ground truth, AUC for Sobel and DoG differs between lattices by $\le0.008$ at noise up to 0.2 (e.g.\ DoG, noise 0.2: 0.825 vs 0.818 with spline, 0.821 vs 0.813 with jinc). For the unsmoothed central difference the hexagonal lattice is better by 0.03--0.05 AUC (noise 0.05--0.2, both reconstructions), again the 6- versus 4-neighbour averaging effect.
 
 \subsection{Smoothing and denoising}
-For matched Gaussian filters and for mean filters of equal radius (13 samples on both lattices), PSNR differs between lattices by $|\Delta|\le0.17$~dB for all noise levels and both reconstruction kernels (Tables~\ref{tab:den-jinc}, \ref{tab:den-spline}; Fig.~\ref{fig:den}). The apparent large difference for ``mean small'' (9-point square versus 7-point hexagonal) is a support-size effect: the 7-point filter blurs less, which helps at low noise ($+1.1$~dB at $\sigma_n=0.02$) and hurts at high noise ($-0.5$~dB at 0.1 with splines, $-0.6$ to $-0.9$~dB at 0.2). It should not be interpreted as a lattice effect. SSIM follows the same pattern.
+For matched Gaussian filters and for mean filters of equal radius (13 samples on both lattices), PSNR differs between lattices by $|\Delta|\le0.09$~dB for all noise levels (0.02--0.2) and both reconstruction kernels (Tables~\ref{tab:den-jinc}, \ref{tab:den-spline}; Fig.~\ref{fig:den}). The apparent large difference for ``mean small'' (9-point square versus 7-point hexagonal) is a support-size effect: the 7-point filter blurs less, which helps at low noise ($+1.1$~dB at $\sigma_n=0.02$) and hurts at high noise ($-0.5$~dB at 0.1 with splines, $-0.6$ to $-0.9$~dB at 0.2). It should not be interpreted as a lattice effect. SSIM follows the same pattern.
 
 \begin{figure}[t]\centering\includegraphics[width=0.9\textwidth]{fig06_denoise_delta}
-\caption{PSNR(hex)$-$PSNR(square) for four smoothing filters versus noise level. Matched filters lie within $\pm0.17$~dB; the ``mean small'' curve reflects unequal support.}\label{fig:den}\end{figure}
-\TAB{t3_denoise_jinc}
-\TAB{t3_denoise_spline}
+\caption{PSNR(hex)$-$PSNR(square) for four smoothing filters versus noise level. Matched filters lie within $\pm0.09$~dB; the ``mean small'' curve reflects unequal support.}\label{fig:den}\end{figure}
+\begin{table}[t]
+\centering\small
+\caption{Denoising of natural scenes (mean of 6 scenes x 3 noise seeds), isotropic-jinc reconstruction onto the evaluation grid. $\Delta$PSNR = hex - square (dB).}\label{tab:den-jinc}
+\begin{tabular}{lrlrrrrr}
+\toprule
+recon. & noise & filter & PSNR sq & PSNR hex & $\Delta$PSNR & SSIM sq & SSIM hex \\
+\midrule
+jinc & 0.050 & gauss s1.0 & 31.801 & 31.795 & -0.006 & 0.857 & 0.857 \\
+jinc & 0.050 & gauss s1.5 & 30.144 & 30.177 & 0.034 & 0.844 & 0.844 \\
+jinc & 0.050 & mean r2 & 31.111 & 31.046 & -0.065 & 0.840 & 0.838 \\
+jinc & 0.050 & mean small & 31.619 & 32.003 & 0.383 & 0.827 & 0.822 \\
+jinc & 0.050 & none & 26.511 & 26.521 & 0.011 & 0.482 & 0.482 \\
+jinc & 0.100 & gauss s1.0 & 28.774 & 28.787 & 0.014 & 0.716 & 0.717 \\
+jinc & 0.100 & gauss s1.5 & 28.744 & 28.761 & 0.017 & 0.790 & 0.790 \\
+jinc & 0.100 & mean r2 & 28.558 & 28.507 & -0.051 & 0.711 & 0.708 \\
+jinc & 0.100 & mean small & 28.029 & 27.753 & -0.276 & 0.643 & 0.614 \\
+jinc & 0.100 & none & 20.517 & 20.517 & 0.001 & 0.241 & 0.241 \\
+jinc & 0.200 & gauss s1.0 & 24.187 & 24.209 & 0.022 & 0.472 & 0.474 \\
+jinc & 0.200 & gauss s1.5 & 25.926 & 25.901 & -0.025 & 0.651 & 0.650 \\
+jinc & 0.200 & mean r2 & 24.390 & 24.348 & -0.042 & 0.474 & 0.469 \\
+jinc & 0.200 & mean small & 23.025 & 22.360 & -0.665 & 0.379 & 0.347 \\
+jinc & 0.200 & none & 14.491 & 14.490 & -0.001 & 0.099 & 0.099 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[t]
+\centering\small
+\caption{As Table~\ref{tab:den-jinc} but with cubic-spline reconstruction.}\label{tab:den-spline}
+\begin{tabular}{lrlrrrrr}
+\toprule
+recon. & noise & filter & PSNR sq & PSNR hex & $\Delta$PSNR & SSIM sq & SSIM hex \\
+\midrule
+spline & 0.050 & gauss s1.0 & 31.802 & 31.791 & -0.011 & 0.857 & 0.857 \\
+spline & 0.050 & gauss s1.5 & 30.152 & 30.183 & 0.032 & 0.844 & 0.844 \\
+spline & 0.050 & mean r2 & 31.125 & 31.079 & -0.046 & 0.841 & 0.840 \\
+spline & 0.050 & mean small & 31.776 & 32.001 & 0.225 & 0.838 & 0.822 \\
+spline & 0.050 & none & 27.193 & 27.149 & -0.044 & 0.516 & 0.513 \\
+spline & 0.100 & gauss s1.0 & 28.779 & 28.794 & 0.016 & 0.717 & 0.718 \\
+spline & 0.100 & gauss s1.5 & 28.747 & 28.763 & 0.016 & 0.790 & 0.790 \\
+spline & 0.100 & mean r2 & 28.570 & 28.547 & -0.023 & 0.712 & 0.712 \\
+spline & 0.100 & mean small & 28.251 & 27.762 & -0.489 & 0.664 & 0.615 \\
+spline & 0.100 & none & 21.200 & 21.161 & -0.038 & 0.264 & 0.262 \\
+spline & 0.200 & gauss s1.0 & 24.195 & 24.224 & 0.029 & 0.474 & 0.476 \\
+spline & 0.200 & gauss s1.5 & 25.921 & 25.897 & -0.024 & 0.651 & 0.649 \\
+spline & 0.200 & mean r2 & 24.399 & 24.394 & -0.005 & 0.475 & 0.475 \\
+spline & 0.200 & mean small & 23.289 & 22.374 & -0.915 & 0.403 & 0.348 \\
+spline & 0.200 & none & 15.176 & 15.140 & -0.035 & 0.111 & 0.110 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Sharpening}
-Optimal-amount unsharp masking and Laplacian sharpening of blurred scenes give PSNR within $0.13$~dB between lattices for every setting (Table~\ref{tab:sharp}); the best amounts are identical for the two lattices and the sign of the small differences flips with the reconstruction kernel. In our experiments hexagonal sampling neither improves nor degrades sharpening quality.
-\begingroup\renewcommand{\small}{\scriptsize}\setlength{\tabcolsep}{2.5pt}\TAB{t4_sharpen_jinc}\endgroup
+Optimal-amount unsharp masking and Laplacian sharpening of blurred scenes give PSNR within $0.14$~dB between lattices for every setting (Table~\ref{tab:sharp}); the best amounts are identical for the two lattices (for the $\sigma_b=1.5$ Laplacian setting the optimum lies at the sweep limit, so this is not a confirmed optimum there) and the sign of the small differences flips between settings. In our experiments hexagonal sampling neither improves nor degrades sharpening quality.
+\begingroup\renewcommand{\small}{\scriptsize}\setlength{\tabcolsep}{2.5pt}\begin{table}[t]
+\centering\small
+\caption{Sharpening of blurred scenes: best grid-tested amount per lattice (by PSNR), mean over scenes, jinc reconstruction. Boundary flags indicate that the best tested amount lies at a sweep limit and is not a confirmed optimum.}\label{tab:sharp}
+\begin{tabular}{rlrrrrrrrrr}
+\toprule
+blur $\sigma_b$ & operator & amt. sq & PSNR sq & amt. hex & PSNR hex & sq boundary? & hex boundary? & $\Delta$PSNR & SSIM sq & SSIM hex \\
+\midrule
+1.000 & laplacian & 0.800 & 40.432 & 0.800 & 40.569 & False & False & 0.137 & 0.977 & 0.978 \\
+1.000 & unsharp s1.0 & 2.000 & 39.257 & 2.000 & 39.212 & False & False & -0.046 & 0.970 & 0.970 \\
+1.000 & unsharp s1.5 & 1.000 & 37.945 & 1.000 & 37.994 & False & False & 0.048 & 0.961 & 0.961 \\
+1.500 & laplacian & 1.500 & 35.094 & 1.500 & 35.148 & True & True & 0.054 & 0.930 & 0.930 \\
+1.500 & unsharp s1.0 & 4.000 & 34.936 & 4.000 & 34.924 & False & False & -0.012 & 0.926 & 0.926 \\
+1.500 & unsharp s1.5 & 2.000 & 34.222 & 2.000 & 34.254 & False & False & 0.032 & 0.915 & 0.915 \\
+\bottomrule
+\end{tabular}
+\end{table}\endgroup
 
 \subsection{Morphology}
-Eroding a rotated square of side 60 by a disk of radius $\rho$ should remove a band of known width, so the eroded area is known exactly. Both lattices show a similar systematic discretisation bias of about 1--2\%, but the \emph{orientation-induced spread} of the error is roughly halved on the hexagonal lattice for $\rho=2$ and $\rho=4$ (erosion: 0.53 vs 1.32 and 0.71 vs 1.35 percentage points; dilation: 0.38 vs 1.04 and 0.38 vs 0.87), and about 21\% (erosion) and 31\% (dilation) lower for $\rho=3$ (Table~\ref{tab:morph}, Fig.~\ref{fig:morph}). Because the digital disk on the square lattice depends strongly on radius (13, 29, 49 points for $\rho=2,3,4$), its orientation error is not monotonic in $\rho$, while the hexagonal disk is more regular.
+Eroding a rotated square of side 60 by a disk of radius $\rho$ should remove a band of known width, so the eroded area is known exactly (19 orientations, 6 positions each). Both lattices show a similar systematic discretisation bias of about 1--2\%, but the \emph{orientation-induced spread} of the error is roughly halved on the hexagonal lattice for $\rho=2$ and $\rho=4$ (erosion: 0.53 vs 1.31 and 0.71 vs 1.35 percentage points; dilation: 0.38 vs 1.04 and 0.38 vs 0.87), and about 21\% (erosion) and 33\% (dilation) lower for $\rho=3$ (Table~\ref{tab:morph}, Fig.~\ref{fig:morph}). Because the digital disk on the square lattice depends strongly on radius (13, 29, 49 points for $\rho=2,3,4$), its orientation error is not monotonic in $\rho$, while the hexagonal disk is more regular. The reduction in spread should not be read as a uniformly lower total error: at $\rho=3$ the hexagonal RMS error is \emph{higher} (erosion 1.70 vs 1.33; dilation 1.30 vs 1.16) because its systematic bias is larger.
 
-For opening-then-closing noise removal (Table~\ref{tab:morph-noise}), the result depends on the structuring-element support. At 10\% flips, the native nearest-neighbour comparison (5 square taps versus 7 hexagonal taps) favours square: IoU is 0.971 vs 0.945 for disks and 0.965 vs 0.948 for rotated squares. With the physically matched radius-2 elements (13 taps on each lattice), hexagonal sampling performs better: 0.859 vs 0.847 for disks and 0.864 vs 0.821 for rotated squares. Thus the noise-removal experiment does not support a universal hexagonal advantage; the outcome changes with the support definition.
+For opening-then-closing noise removal (Table~\ref{tab:morph-noise}), the result depends on the structuring-element support. At 10\% flips, the native nearest-neighbour comparison (5 square taps versus 7 hexagonal taps) favours square: IoU is 0.971 vs 0.945 for disks and 0.965 vs 0.948 for rotated squares. With the physically matched radius-2 elements (13 taps on each lattice), hexagonal sampling performs better: 0.859 vs 0.847 for disks and 0.864 vs 0.821 for rotated squares (a single $30^\circ$ orientation, so this result is not averaged over orientation). Thus the noise-removal experiment does not support a universal hexagonal advantage; the outcome changes with the support definition.
 \begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig08_morphology_orientation}
 \caption{Erosion area error versus orientation of a square (mean $\pm$ sd over positions).}\label{fig:morph}\end{figure}
-\TAB{t7_morph}
-\TAB{t8_morph_noise}
+\begin{table}[t]
+\centering\small
+\caption{Area error (\%) of erosion/dilation of a rotated square by a disk of radius $\rho$ (19 orientations x 6 positions); sd(angle) is the orientation-induced spread.}\label{tab:morph}
+\begin{tabular}{lrrrrrrr}
+\toprule
+lat. & $\rho$ & erode bias & erode RMS & erode sd(angle) & dilate bias & dilate RMS & dilate sd(angle) \\
+\midrule
+hex & 2.00 & 1.71 & 1.79 & 0.53 & -1.42 & 1.47 & 0.38 \\
+hex & 3.00 & 1.59 & 1.70 & 0.61 & -1.24 & 1.30 & 0.37 \\
+hex & 4.00 & 1.46 & 1.62 & 0.71 & -1.09 & 1.16 & 0.38 \\
+squ & 2.00 & 1.38 & 1.90 & 1.31 & -1.28 & 1.65 & 1.04 \\
+squ & 3.00 & 1.08 & 1.33 & 0.77 & -1.03 & 1.16 & 0.55 \\
+squ & 4.00 & 1.86 & 2.30 & 1.35 & -1.58 & 1.80 & 0.87 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[t]
+\centering\small
+\caption{Salt-and-pepper removal by opening followed by closing: IoU with the clean shape, reported separately for disks and rotated squares. Native nearest-neighbour support uses 5 square taps and 7 hexagonal taps (not physically matched); the radius-2 comparison uses 13 taps on each lattice.}\label{tab:morph-noise}
+\begin{tabular}{llrrr}
+\toprule
+shape & SE & flip prob. & IoU sq & IoU hex \\
+\midrule
+disk & native NN (5 sq / 7 hex) & 0.020 & 0.996 & 0.996 \\
+disk & native NN (5 sq / 7 hex) & 0.050 & 0.989 & 0.986 \\
+disk & native NN (5 sq / 7 hex) & 0.100 & 0.971 & 0.945 \\
+disk & matched r=2 (13 each) & 0.020 & 0.988 & 0.991 \\
+disk & matched r=2 (13 each) & 0.050 & 0.961 & 0.966 \\
+disk & matched r=2 (13 each) & 0.100 & 0.847 & 0.859 \\
+square30 & native NN (5 sq / 7 hex) & 0.020 & 0.997 & 0.995 \\
+square30 & native NN (5 sq / 7 hex) & 0.050 & 0.990 & 0.985 \\
+square30 & native NN (5 sq / 7 hex) & 0.100 & 0.965 & 0.948 \\
+square30 & matched r=2 (13 each) & 0.020 & 0.988 & 0.988 \\
+square30 & matched r=2 (13 each) & 0.050 & 0.960 & 0.966 \\
+square30 & matched r=2 (13 each) & 0.100 & 0.821 & 0.864 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Rotational consistency on natural images}
-Table~\ref{tab:rot} and Fig.~\ref{fig:rot} measure how far $\mathcal P(R_\theta I)$ deviates from $R_\theta\mathcal P(I)$ for eleven angles. The \emph{identity} row is the control for sampling and reconstruction alone. The outcome depends on the reconstruction kernel. With the tensor-product spline, the hexagonal pipeline is worse for the identity (2.36\% vs 1.65\%), DoG magnitude (6.9 vs 5.5), and unsharp masking (4.4 vs 3.0), and better only for Sobel magnitude (8.0 vs 9.0). With the isotropic jinc kernel, the hexagonal pipeline is better for all pipelines except the Gaussian: identity 1.50 vs 2.10, Sobel 6.2 vs 9.4, DoG 5.5 vs 6.5, unsharp 2.6 vs 3.9, i.e.\ $34\%$ (Sobel), $32\%$ (unsharp), $16\%$ (DoG) and $29\%$ (identity) lower error. For the Gaussian filter the errors are small on both lattices (0.4--0.6\%) and the square lattice is slightly better with jinc (0.42 vs 0.59). We conclude that the rotational advantage seen with analytic gratings carries over to natural images only when the reconstruction does not itself break the lattice symmetry.
+Table~\ref{tab:rot} and Fig.~\ref{fig:rot} measure how far $\mathcal P(R_\theta I)$ deviates from $R_\theta\mathcal P(I)$ for eleven angles (the scene is rotated before sensor sampling, and the output of the unrotated pipeline is rotated by the same angle). The \emph{identity} row is the control for sampling and reconstruction alone. The outcome depends on the reconstruction kernel. With the tensor-product spline, the hexagonal pipeline is worse for the identity (2.35\% vs 1.65\%), DoG magnitude (6.9 vs 5.5), and unsharp masking (4.4 vs 3.0), and better only for Sobel magnitude (8.0 vs 9.0). With the isotropic jinc kernel, the hexagonal pipeline is better for all pipelines except the Gaussian, where the two lattices tie: identity 1.42 vs 2.10, Sobel 6.2 vs 9.4, DoG 5.5 vs 6.5, unsharp 2.6 vs 3.9, i.e.\ $34\%$ (Sobel), $32\%$ (unsharp), $16\%$ (DoG) and $32\%$ (identity) lower error. For the Gaussian filter the errors are small and equal on both lattices (0.36--0.37\%) for both kernels. We conclude that the rotational advantage seen with analytic gratings carries over to natural images only when the reconstruction does not itself break the lattice symmetry.
 \begin{figure}[t]\centering\includegraphics[width=0.9\textwidth]{fig07_rotation_equivariance}
 \caption{Rotation-equivariance error (lower is better) for the two reconstruction kernels.}\label{fig:rot}\end{figure}
-\TAB{t5_rotation}
+\begin{table}[t]
+\centering\small
+\caption{Rotation-equivariance error (RMSE of op(rot(I)) vs rot(op(I)), as \% of the std of the output, mean over 6 scenes and 11 angles). `identity' is the sampling+reconstruction control.}\label{tab:rot}
+\begin{tabular}{llrrr}
+\toprule
+recon. & pipeline & square [\%] & hex [\%] & hex/sq \\
+\midrule
+spline & dog s1.0 mag & 5.54 & 6.91 & 1.25 \\
+spline & gauss s1.0 & 0.36 & 0.37 & 1.04 \\
+spline & identity & 1.65 & 2.35 & 1.43 \\
+spline & sobel mag & 8.96 & 7.95 & 0.89 \\
+spline & unsharp & 3.03 & 4.38 & 1.45 \\
+jinc & dog s1.0 mag & 6.49 & 5.45 & 0.84 \\
+jinc & gauss s1.0 & 0.37 & 0.37 & 1.00 \\
+jinc & identity & 2.10 & 1.42 & 0.68 \\
+jinc & sobel mag & 9.38 & 6.17 & 0.66 \\
+jinc & unsharp & 3.88 & 2.60 & 0.67 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Sampling efficiency and reconstruction}
-\paragraph{Plane waves.} Table~\ref{tab:planewave} reconstructs unit-amplitude plane waves from native samples. With the isotropic kernel the hexagonal lattice is far better close to the square lattice's axis Nyquist limit (RMSE 0.0084 vs 0.0706 at 0.40 cycles/px; 0.0472 vs 0.1752 at 0.45), as the larger inscribed Brillouin radius predicts; at low frequencies both have a small ($\approx1\%$) truncation floor of the jinc kernel, slightly larger on the hexagonal lattice. With the tensor-product spline the square lattice is better at every frequency from 0.2 cycles/px up (0.154 vs 0.109 at 0.40). The spline is thus an unfavourable interpolator for the hexagonal lattice, which explains the round-trip result below.
-\TAB{t11_planewave}
-\paragraph{Natural scenes.} At equal $N$ the two lattices give virtually identical reconstruction PSNR of the original scene for $N$ from $10^3$ to $6.5\times10^4$ (Fig.~\ref{fig:samp}): with jinc the square lattice is ahead by 0.02--0.13~dB and with spline by 0.03--0.24~dB. There is no 13.4\% sample saving for natural images: their spectra are concentrated along the horizontal and vertical axes and are far from circularly band-limited, so the hexagonal zone's more circular shape confers no benefit. In the sensor-model round-trip control (Table~\ref{tab:rt}) the hexagonal pipeline reaches 49.4~dB (spline) and 52.9~dB (jinc) versus 53.2 and 51.5~dB for the square lattice; i.e.\ the ranking inverts with the kernel.
-\begin{table}[t]\centering\small\caption{Round-trip PSNR/SSIM (sampling+reconstruction only, mean over 6 scenes), sensor model.}\label{tab:rt}
-\begin{tabular}{llrr}\toprule recon. & lattice & PSNR [dB] & SSIM\\\midrule spline & square & 53.24 & 0.998\\ spline & hexagonal & 49.35 & 0.997\\ jinc & square & 51.45 & 0.998\\ jinc & hexagonal & 52.87 & 0.998\\\bottomrule\end{tabular}\end{table}
+\paragraph{Plane waves.} Table~\ref{tab:planewave} reconstructs unit-amplitude plane waves from native samples. With the isotropic kernel the hexagonal lattice is far better close to the square lattice's axis Nyquist limit (RMSE 0.0084 vs 0.0706 at 0.40 cycles/px; 0.0472 vs 0.1752 at 0.45), as the larger inscribed Brillouin radius predicts; at low frequencies both have a small truncation floor of the jinc kernel (RMSE $\approx0.003$ at 0.1 cycles/px, marginally smaller on the hexagonal lattice: 0.0029 vs 0.0034). With the tensor-product spline the square lattice is better at every frequency from 0.2 cycles/px up (0.154 vs 0.109 at 0.40). The spline is thus an unfavourable interpolator for the hexagonal lattice, which explains the round-trip result below.
+\begin{table}[t]
+\centering\small
+\caption{RMSE of reconstructing unit-amplitude plane waves (mean over 36 orientations) from samples on each lattice (equal density), for the cubic spline and the isotropic jinc kernel.}\label{tab:planewave}
+\begin{tabular}{rrrrr}
+\toprule
+$f$ [cyc/px] & spline sq & spline hex & jinc sq & jinc hex \\
+\midrule
+0.1000 & 0.0002 & 0.0002 & 0.0034 & 0.0029 \\
+0.2000 & 0.0032 & 0.0043 & 0.0022 & 0.0017 \\
+0.3000 & 0.0234 & 0.0327 & 0.0071 & 0.0052 \\
+0.4000 & 0.1089 & 0.1540 & 0.0706 & 0.0084 \\
+0.4500 & 0.2032 & 0.2758 & 0.1752 & 0.0472 \\
+0.5000 & 0.3426 & 0.4243 & 0.3381 & 0.2008 \\
+0.5500 & 0.4964 & 0.5642 & 0.5374 & 0.4562 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\paragraph{Natural scenes.} At equal $N$ the two lattices give virtually identical reconstruction PSNR of the original scene for $N$ from $10^3$ to $6.5\times10^4$ (Fig.~\ref{fig:samp}): with jinc the square lattice is ahead by 0.02--0.13~dB and with spline by 0.03--0.24~dB. There is no 13.4\% sample saving for natural images: their spectra are concentrated along the horizontal and vertical axes and are far from circularly band-limited, so the hexagonal zone's more circular shape confers no benefit. In the sensor-model round-trip control (Table~\ref{tab:rt}) the hexagonal pipeline reaches 49.4~dB (spline) and 54.2~dB (jinc) versus 53.2 and 51.5~dB for the square lattice; i.e.\ the ranking inverts with the kernel (hexagonal $-3.9$~dB with spline, $+2.7$~dB with jinc). Best kernel against best kernel, the hexagonal pipeline with jinc (54.2~dB) leads the square pipeline with spline (53.2~dB) by 1.0~dB. This round trip is measured against the \emph{prefiltered} (band-limited) sensor image, whereas Fig.~\ref{fig:samp} compares with the original scene, whose detail above the Nyquist limit of both lattices dominates the error; the two measurements are therefore not contradictory, but they answer different questions.
+\begin{table}[t]\centering\small\caption{Round-trip PSNR/SSIM (sampling+reconstruction only, mean over 6 scenes, reference: prefiltered sensor image), sensor model.}\label{tab:rt}
+\begin{tabular}{llrr}\toprule recon. & lattice & PSNR [dB] & SSIM\\\midrule spline & square & 53.24 & 0.998\\ spline & hexagonal & 49.35 & 0.997\\ jinc & square & 51.52 & 0.998\\ jinc & hexagonal & 54.21 & 0.999\\\bottomrule\end{tabular}\end{table}
 \begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig09_sampling_efficiency}
 \caption{Left: largest alias-free frequency per direction at equal density. Middle/right: reconstruction PSNR of natural scenes versus number of samples.}\label{fig:samp}\end{figure}
 \begin{figure}[t]\centering\includegraphics[width=0.9\textwidth]{fig12_denoise_qualitative}
 \caption{Qualitative denoising on a crop (jinc reconstruction); the two lattices are visually indistinguishable.}\end{figure}
 
 \subsection{Computational cost}
-With lattice-generic code, the hexagonal operators take $1.0$--$1.5\times$ the time of the square ones on a $256^2$ image (Gaussian $\sigma=1$: 12.5 vs 8.9~ms; Sobel-type: 6.7 vs 4.2~ms; DoG: 21.4 vs 13.6~ms; opening: 10.4 vs 7.7~ms; the 7-point Laplacian is slightly faster, 2.3 vs 2.9~ms), because the hexagonal neighbour access is a fancy-index gather rather than a slice and Gaussian kernels have two more taps (31 vs 29). Memory is identical (0.50~MB storage, 1.5~MB peak for the Gaussian). Resampling costs 8.6~ms (square$\to$hex, cubic), 12.0~ms (hex$\to$square, cubic) and 27.7~ms per jinc reconstruction plus 0.87~s of one-off weight set-up for a fixed query grid. More importantly, optimised square routines are far faster than any generic code: \texttt{scipy.ndimage} Gaussian needs 1.0~ms (9$\times$ faster than the generic gather) and \texttt{cv2.Sobel} 0.07~ms; no comparable hexagonal libraries exist, so an end-to-end hexagonal pipeline pays a significant practical penalty (Fig.~\ref{fig:cost}).
+With lattice-generic code, the hexagonal operators take $0.8$--$1.5\times$ the time of the square ones on a $256^2$ image (hexagonal vs square: Gaussian $\sigma=1$: 8.1 vs 5.9~ms; Sobel-type: 4.1 vs 3.0~ms; DoG: 14.2 vs 9.2~ms; unsharp masking: 8.2 vs 6.0~ms; erosion: 3.2 vs 2.5~ms; opening: 6.5 vs 5.5~ms; the small mean filter is on par, 1.7 vs 1.8~ms, and the 7-point Laplacian is faster, 1.5 vs 1.9~ms), because the hexagonal neighbour access is a fancy-index gather rather than a slice and Gaussian kernels have two more taps (31 vs 29). Memory is identical (0.50~MB storage, 1.5~MB peak for the Gaussian). Resampling costs 5.5~ms (square$\to$hex, cubic), 7.9~ms (hex$\to$square, cubic) and 26.7~ms per jinc reconstruction plus 0.93~s of one-off weight set-up for a fixed query grid. More importantly, optimised square routines are far faster than any generic code: the \texttt{scipy.ndimage} Gaussian \cite{scipy} needs 0.59~ms (10$\times$ faster than the generic gather) and \texttt{cv2.Sobel} 0.047~ms (65$\times$ faster than the generic Sobel-type operator); no comparable hexagonal libraries exist, so an end-to-end hexagonal pipeline pays a significant practical penalty (Fig.~\ref{fig:cost}).
 \begin{figure}[t]\centering\includegraphics[width=0.75\textwidth]{fig10_cost}
 \caption{Execution time of identical lattice-generic code on a $256^2$ image (1 CPU core, best of 5).}\label{fig:cost}\end{figure}
 
 \FloatBarrier\section{Discussion}
-\paragraph{Q1: Is hexagonal sampling more rotationally consistent?} In its native domain, yes for compact operators: gain anisotropy fell from $14$--$20\%$ to $0.4$--$1.4\%$ and direction error by a factor of about 37. On natural images the benefit survives only with a lattice-appropriate reconstruction ($16$--$34\%$ lower equivariance error for the gradient and sharpening pipelines, jinc) and reverses with a generic spline. \textbf{Q2: Edge representation?} For unsmoothed gradients, yes (F1 $+0.19$ and direction error $-4.13^\circ$ at noise 0.2), but this mostly reflects 6-neighbour averaging; for smoothed or optimised operators there is no measurable gain. \textbf{Q3: Reconstruction quality?} Depends on the kernel: $-3.9$~dB (spline) or $+1.4$~dB (jinc) in the round trip. \textbf{Q4: Cost?} $1.0$--$1.5\times$ for equal code; much more against optimised libraries. \textbf{Q5: Noise?} Matched denoising filters perform near-identically ($\le0.17$~dB); differences only reflect support size. \textbf{Q6: Where do geometric advantages show?} Small unoptimised kernels, unsmoothed gradients, lower orientation-induced error for digital-disk morphology (about 2$\times$ smaller spread for $\rho=2,4$), and high-frequency plane waves between the square and hexagonal zone limits. The opening--closing noise-removal comparison is support-dependent: the native 5-vs-7-tap neighbourhood favours square, whereas the matched 13-tap radius-2 support favours hexagonal. \textbf{Q7: Practical limitations?} The conversion itself is lossy and kernel-dependent, data must be converted twice, no ecosystem support exists, and natural images contain no isotropic band limit to exploit.
+\paragraph{Q1: Is hexagonal sampling more rotationally consistent?} In its native domain, yes for compact operators: gain anisotropy fell from $14$--$20\%$ to $0.4$--$1.4\%$ and direction error by a factor of about 37. On natural images the benefit survives only with a lattice-appropriate reconstruction ($16$--$34\%$ lower equivariance error for the Sobel-magnitude, DoG-magnitude and unsharp-masking pipelines, jinc) and reverses with a generic spline. \textbf{Q2: Edge representation?} For unsmoothed gradients, yes (F1 $+0.19$ and direction error $-4.13^\circ$ at noise 0.2), but this mostly reflects 6-neighbour averaging; for smoothed or optimised operators there is no measurable gain. \textbf{Q3: Reconstruction quality?} Depends on the kernel: $-3.9$~dB (spline) or $+2.7$~dB (jinc) in the round trip against the same-kernel square pipeline; best kernel against best kernel the hexagonal pipeline leads by $1.0$~dB. \textbf{Q4: Cost?} $0.8$--$1.5\times$ for equal code; much more against optimised libraries. \textbf{Q5: Noise?} Matched denoising filters perform near-identically ($\le0.09$~dB); differences only reflect support size. \textbf{Q6: Where do geometric advantages show?} Small unoptimised kernels, unsmoothed gradients, lower orientation-induced error for digital-disk morphology (about 2$\times$ smaller orientation-induced spread for $\rho=2,4$, though not a uniformly lower total error), and high-frequency plane waves between the square and hexagonal zone limits. The opening--closing noise-removal comparison is support-dependent: the native 5-vs-7-tap neighbourhood favours square, whereas the matched 13-tap radius-2 support favours hexagonal. \textbf{Q7: Practical limitations?} The conversion itself is lossy and kernel-dependent, data must be converted twice, no ecosystem support exists, and natural images contain no isotropic band limit to exploit.
 
-\paragraph{Threats to validity.} (i)~Six scenes at $256^2$ and a synthetic additive Gaussian noise model; real hexagonal sensors have other noise and fill-factor characteristics. (ii)~The jinc kernel has a $\approx1\%$ low-frequency passband error and is not the ideal hexagonal interpolator (the ideal one is the inverse transform of the hexagonal zone, e.g.\ the box-spline based schemes of \cite{condat07}); better hexagonal kernels might improve the hexagonal results further. (iii)~Natural-image edge accuracy relies on a pseudo ground truth. (iv)~Operators of different support (7 vs 9 points) are not equivalent; we flag them and also report matched supports. (v)~Operator designs were not individually optimised for the hexagonal lattice (e.g.\ optimal Scharr-like hexagonal derivatives). (vi)~Timing uses a generic NumPy implementation on a single core, not optimised C.
+\paragraph{Threats to validity.} (i)~Six scenes at $256^2$ and a synthetic additive Gaussian noise model; real hexagonal sensors have other noise and fill-factor characteristics. (ii)~The jinc kernel has a small low-frequency passband error (RMSE $\approx0.3\%$) and is not the ideal hexagonal interpolator (the ideal one is the inverse transform of the hexagonal zone, e.g.\ the box-spline based schemes of \cite{condat07}); better hexagonal kernels might improve the hexagonal results further. (iii)~Natural-image edge accuracy relies on a pseudo ground truth. (iv)~Operators of different support (7 vs 9 points) are not equivalent; we flag them and also report matched supports. (v)~Operator designs were not individually optimised for the hexagonal lattice (e.g.\ optimal Scharr-like hexagonal derivatives). (vi)~Timing uses a generic NumPy implementation on a single core, not optimised C. (vii)~Many results rest on three noise trials per orientation or six scenes and are reported without confidence intervals or significance tests; differences of a few hundredths of a dB or a few thousandths of F1 should not be interpreted. (viii)~The square ``Sobel-type'' operator is binomial smoothing followed by a central difference ($5\times5$ support), not the classical $3\times3$ Sobel, and the explanation of the unsmoothed-gradient advantage (six versus four neighbours) is a hypothesis that we did not test by ablation. (ix)~The opening--closing comparison with rotated squares uses a single $30^\circ$ orientation. (x)~The orientation-induced spread of morphological error is lower on the hexagonal lattice, but its total error is not uniformly lower. (xi)~The round-trip control is measured against the prefiltered sensor image, the sampling-efficiency experiment against the original scene.
 
 \section{Conclusion}
-Hexagonal sampling delivers real, measurable benefits where theory says it should: isotropy of compact operators, lower orientation-induced error for digital-disk morphology, and alias-free capacity near the square lattice's Nyquist limit. These benefits are small or absent once the square-lattice operator is well designed or strongly smoothed, absent for matched denoising and sharpening on natural images, and absent as a sample-count saving for natural images. They are also easily masked---or reversed---by the interpolation used to move between lattices. A practical hexagonal pipeline therefore needs hexagonal-aware (isotropic) resampling, and is justified mainly when the data are acquired hexagonally or when orientation-independent measurement of compact structures is the aim. The released framework makes all experiments reproducible and allows further operators (e.g.\ optimised hexagonal derivative filters, hexagonal transforms) to be tested under the same protocol.
+Hexagonal sampling delivers real, measurable benefits where theory says it should: isotropy of compact operators, lower orientation-induced error for digital-disk morphology, and alias-free capacity near the square lattice's Nyquist limit. These benefits are small or absent once the square-lattice operator is well designed or strongly smoothed, absent for matched denoising and sharpening on natural images, and absent as a sample-count saving for natural images. They are also easily masked---or reversed---by the interpolation used to move between lattices: with a tensor-product spline the hexagonal pipeline loses $3.9$~dB in the round trip, with an isotropic kernel it gains $2.7$~dB. A practical hexagonal pipeline therefore needs hexagonal-aware (isotropic) resampling, and is justified mainly when the data are acquired hexagonally or when orientation-independent measurement of compact structures is the aim. The released framework makes all experiments reproducible and allows further operators (e.g.\ optimised hexagonal derivative filters, hexagonal transforms) to be tested under the same protocol.
 
 \begin{thebibliography}{99}\small
 \bibitem{petersen62} D.~P. Petersen and D.~Middleton, Sampling and reconstruction of wave-number-limited functions in $N$-dimensional Euclidean spaces, \emph{Information and Control} 5(4), 279--323, 1962.
