@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering\small
+\caption{Edge detection on analytic shapes: gradient-direction error on a disk (degrees), best F1 on rotated squares, and standard deviation of F1 over square orientation. sq/hex = square/hexagonal lattice.}\label{tab:edges}
+\begin{tabular}{lrrrrrrr}
+\toprule
+op & noise & angle err hex & angle err squ & F1 hex & F1 squ & F1 sd(angle) hex & F1 sd(angle) squ \\
+\midrule
+central & 0.000 & 0.170 & 1.650 & 0.984 & 0.987 & 0.007 & 0.003 \\
+central & 0.200 & 14.250 & 18.380 & 0.686 & 0.496 & 0.006 & 0.019 \\
+central & 0.400 & 27.820 & 32.670 & 0.230 & 0.156 & 0.007 & 0.008 \\
+dog s1.0 & 0.000 & 0.050 & 0.050 & 0.985 & 0.986 & 0.005 & 0.002 \\
+dog s1.0 & 0.200 & 6.510 & 6.410 & 0.982 & 0.983 & 0.006 & 0.002 \\
+dog s1.0 & 0.400 & 13.360 & 13.470 & 0.707 & 0.701 & 0.008 & 0.008 \\
+dog s1.5 & 0.000 & 0.050 & 0.020 & 0.985 & 0.986 & 0.006 & 0.001 \\
+dog s1.5 & 0.200 & 3.760 & 3.620 & 0.985 & 0.986 & 0.006 & 0.001 \\
+dog s1.5 & 0.400 & 7.550 & 7.430 & 0.962 & 0.963 & 0.004 & 0.004 \\
+scharr & 0.000 & -- & 0.160 & -- & 0.986 & -- & 0.002 \\
+scharr & 0.200 & -- & 12.540 & -- & 0.752 & -- & 0.006 \\
+scharr & 0.400 & -- & 25.900 & -- & 0.269 & -- & 0.007 \\
+sobel & 0.000 & 0.030 & 0.980 & 0.985 & 0.986 & 0.006 & 0.002 \\
+sobel & 0.200 & 7.230 & 7.130 & 0.977 & 0.978 & 0.006 & 0.003 \\
+sobel & 0.400 & 14.940 & 15.060 & 0.636 & 0.636 & 0.009 & 0.021 \\
+\bottomrule
+\end{tabular}
+\end{table}

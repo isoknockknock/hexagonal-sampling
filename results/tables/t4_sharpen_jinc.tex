@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering\small
+\caption{Sharpening of blurred scenes: best grid-tested amount per lattice (by PSNR), mean over scenes, jinc reconstruction. Boundary flags indicate that the best tested amount lies at a sweep limit and is not a confirmed optimum.}\label{tab:sharp}
+\begin{tabular}{rlrrrrrrrrr}
+\toprule
+blur $\sigma_b$ & operator & amt. sq & PSNR sq & amt. hex & PSNR hex & sq boundary? & hex boundary? & $\Delta$PSNR & SSIM sq & SSIM hex \\
+\midrule
+1.000 & laplacian & 0.800 & 40.432 & 0.800 & 40.569 & False & False & 0.137 & 0.977 & 0.978 \\
+1.000 & unsharp s1.0 & 2.000 & 39.257 & 2.000 & 39.212 & False & False & -0.046 & 0.970 & 0.970 \\
+1.000 & unsharp s1.5 & 1.000 & 37.945 & 1.000 & 37.994 & False & False & 0.048 & 0.961 & 0.961 \\
+1.500 & laplacian & 1.500 & 35.094 & 1.500 & 35.148 & True & True & 0.054 & 0.930 & 0.930 \\
+1.500 & unsharp s1.0 & 4.000 & 34.936 & 4.000 & 34.924 & False & False & -0.012 & 0.926 & 0.926 \\
+1.500 & unsharp s1.5 & 2.000 & 34.222 & 2.000 & 34.254 & False & False & 0.032 & 0.915 & 0.915 \\
+\bottomrule
+\end{tabular}
+\end{table}

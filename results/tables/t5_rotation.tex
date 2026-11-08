@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering\small
+\caption{Rotation-equivariance error (RMSE of op(rot(I)) vs rot(op(I)), as \% of the std of the output, mean over 6 scenes and 11 angles). `identity' is the sampling+reconstruction control.}\label{tab:rot}
+\begin{tabular}{llrrr}
+\toprule
+recon. & pipeline & square [\%] & hex [\%] & hex/sq \\
+\midrule
+spline & dog s1.0 mag & 5.54 & 6.91 & 1.25 \\
+spline & gauss s1.0 & 0.36 & 0.37 & 1.04 \\
+spline & identity & 1.65 & 2.35 & 1.43 \\
+spline & sobel mag & 8.96 & 7.95 & 0.89 \\
+spline & unsharp & 3.03 & 4.38 & 1.45 \\
+jinc & dog s1.0 mag & 6.49 & 5.45 & 0.84 \\
+jinc & gauss s1.0 & 0.37 & 0.37 & 1.00 \\
+jinc & identity & 2.10 & 1.42 & 0.68 \\
+jinc & sobel mag & 9.38 & 6.17 & 0.66 \\
+jinc & unsharp & 3.88 & 2.60 & 0.67 \\
+\bottomrule
+\end{tabular}
+\end{table}

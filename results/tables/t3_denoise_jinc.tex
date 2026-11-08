@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering\small
+\caption{Denoising of natural scenes (mean of 6 scenes x 3 noise seeds), isotropic-jinc reconstruction onto the evaluation grid. $\Delta$PSNR = hex - square (dB).}\label{tab:den-jinc}
+\begin{tabular}{lrlrrrrr}
+\toprule
+recon. & noise & filter & PSNR sq & PSNR hex & $\Delta$PSNR & SSIM sq & SSIM hex \\
+\midrule
+jinc & 0.050 & gauss s1.0 & 31.801 & 31.795 & -0.006 & 0.857 & 0.857 \\
+jinc & 0.050 & gauss s1.5 & 30.144 & 30.177 & 0.034 & 0.844 & 0.844 \\
+jinc & 0.050 & mean r2 & 31.111 & 31.046 & -0.065 & 0.840 & 0.838 \\
+jinc & 0.050 & mean small & 31.619 & 32.003 & 0.383 & 0.827 & 0.822 \\
+jinc & 0.050 & none & 26.511 & 26.521 & 0.011 & 0.482 & 0.482 \\
+jinc & 0.100 & gauss s1.0 & 28.774 & 28.787 & 0.014 & 0.716 & 0.717 \\
+jinc & 0.100 & gauss s1.5 & 28.744 & 28.761 & 0.017 & 0.790 & 0.790 \\
+jinc & 0.100 & mean r2 & 28.558 & 28.507 & -0.051 & 0.711 & 0.708 \\
+jinc & 0.100 & mean small & 28.029 & 27.753 & -0.276 & 0.643 & 0.614 \\
+jinc & 0.100 & none & 20.517 & 20.517 & 0.001 & 0.241 & 0.241 \\
+jinc & 0.200 & gauss s1.0 & 24.187 & 24.209 & 0.022 & 0.472 & 0.474 \\
+jinc & 0.200 & gauss s1.5 & 25.926 & 25.901 & -0.025 & 0.651 & 0.650 \\
+jinc & 0.200 & mean r2 & 24.390 & 24.348 & -0.042 & 0.474 & 0.469 \\
+jinc & 0.200 & mean small & 23.025 & 22.360 & -0.665 & 0.379 & 0.347 \\
+jinc & 0.200 & none & 14.491 & 14.490 & -0.001 & 0.099 & 0.099 \\
+\bottomrule
+\end{tabular}
+\end{table}
