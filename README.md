@@ -1,3 +1,5 @@
+Link to repo: https://github.com/isoknockknock/hexagonal-sampling
+
 # Hexagonal vs. Square Sampling for Digital Image Processing
 
 Implementation-based experimental study accompanying the project proposal
@@ -45,3 +47,6 @@ Random seeds are fixed. Timing (Exp 6) depends on the machine; the numbers in th
 
 ## Notes / limitations
 Synthetic noise model, 6 scenes at 256², pseudo ground truth for natural-image edges, jinc kernel has ≈1 % low-frequency error, operators of unequal support (7- vs 9-point) are flagged rather than hidden. See the paper's *Threats to validity*.
+
+
+

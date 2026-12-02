@@ -1,22 +1,22 @@
 \begin{table}[t]
 \centering\small
-\caption{Salt-and-pepper removal by opening followed by closing: IoU with the clean shape, reported separately for disks and rotated squares. Native nearest-neighbour support uses 5 square taps and 7 hexagonal taps (not physically matched); the radius-2 comparison uses 13 taps on each lattice.}\label{tab:morph-noise}
+\caption{Salt-and-pepper removal by opening followed by closing: IoU with the clean shape, reported separately for disks and rotated squares. Structuring elements use matched physical radii on both lattices (small 1.0, medium 1.5, and r2 2.0); discrete tap counts may differ.}\label{tab:morph-noise}
 \begin{tabular}{llrrr}
 \toprule
 shape & SE & flip prob. & IoU sq & IoU hex \\
 \midrule
-disk & native NN (5 sq / 7 hex) & 0.020 & 0.996 & 0.996 \\
-disk & native NN (5 sq / 7 hex) & 0.050 & 0.989 & 0.986 \\
-disk & native NN (5 sq / 7 hex) & 0.100 & 0.971 & 0.945 \\
-disk & matched r=2 (13 each) & 0.020 & 0.988 & 0.991 \\
-disk & matched r=2 (13 each) & 0.050 & 0.961 & 0.966 \\
-disk & matched r=2 (13 each) & 0.100 & 0.847 & 0.859 \\
-square30 & native NN (5 sq / 7 hex) & 0.020 & 0.997 & 0.995 \\
-square30 & native NN (5 sq / 7 hex) & 0.050 & 0.990 & 0.985 \\
-square30 & native NN (5 sq / 7 hex) & 0.100 & 0.965 & 0.948 \\
-square30 & matched r=2 (13 each) & 0.020 & 0.988 & 0.988 \\
-square30 & matched r=2 (13 each) & 0.050 & 0.960 & 0.966 \\
-square30 & matched r=2 (13 each) & 0.100 & 0.821 & 0.864 \\
+disk & nearest neighbour 7 vs 5 & 0.020 & 0.996 & 0.996 \\
+disk & nearest neighbour 7 vs 5 & 0.050 & 0.989 & 0.986 \\
+disk & nearest neighbour 7 vs 5 & 0.100 & 0.971 & 0.945 \\
+disk & r2 matched & 0.020 & 0.988 & 0.991 \\
+disk & r2 matched & 0.050 & 0.961 & 0.966 \\
+disk & r2 matched & 0.100 & 0.847 & 0.859 \\
+square30 & nearest neighbour 7 vs 5 & 0.020 & 0.997 & 0.995 \\
+square30 & nearest neighbour 7 vs 5 & 0.050 & 0.990 & 0.985 \\
+square30 & nearest neighbour 7 vs 5 & 0.100 & 0.965 & 0.948 \\
+square30 & r2 matched & 0.020 & 0.988 & 0.988 \\
+square30 & r2 matched & 0.050 & 0.960 & 0.966 \\
+square30 & r2 matched & 0.100 & 0.821 & 0.864 \\
 \bottomrule
 \end{tabular}
 \end{table}

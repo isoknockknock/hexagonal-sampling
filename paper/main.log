@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.11.5)  9 NOV 2026 04:14
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.11.5)  11 NOV 2026 19:49
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -510,27 +510,27 @@ File: mt-msb.cfg 2005/06/01 v1.0 microtype config. file: AMS symbols (b) (RS)
 [1
 
 {C:/Users/haari/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}]
-<../results/figures/fig01_lattices.png, id=97, 742.57425pt x 200.54926pt>
+<../results/figures/fig01_lattices.png, id=100, 742.57425pt x 200.54926pt>
 File: ../results/figures/fig01_lattices.png Graphic file (type png)
 <use ../results/figures/fig01_lattices.png>
 Package pdftex.def Info: ../results/figures/fig01_lattices.png  used on input l
-ine 28.
+ine 32.
 (pdftex.def)             Requested size: 466.62503pt x 126.02231pt.
+ [2 <../results/figures/fig01_lattices.png>]
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 54.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 50.
+(hyperref)                removing `\leftrightarrow' on input line 54.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `\leftrightarrow' on input line 50.
+(hyperref)                removing `math shift' on input line 54.
 
 
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 50.
-
-[2 <../results/figures/fig01_lattices.png>]
-Overfull \hbox (4.00647pt too wide) in paragraph at lines 56--57
+Overfull \hbox (4.00647pt too wide) in paragraph at lines 60--61
 []\OT1/cmr/bx/n/10.95 (-20) Smoothing: \OT1/cmr/m/n/10.95 (-20) mean over all l
 at-tice points within ra-dius $\OML/cmm/m/it/10.95 ^^Z$\OT1/cmr/m/n/10.95 (-20)
  ; Gaus-sian with weights $[](\OMS/cmsy/m/n/10.95 ^^@j\OML/cmm/m/it/10.95 x\OMS
@@ -539,93 +539,93 @@ at-tice points within ra-dius $\OML/cmm/m/it/10.95 ^^Z$\OT1/cmr/m/n/10.95 (-20)
  []
 
 [3]
-<../results/figures/fig02_gain_vs_orientation.png, id=138, 784.49084pt x 269.56
+<../results/figures/fig02_gain_vs_orientation.png, id=140, 784.49084pt x 269.56
 71pt>
 File: ../results/figures/fig02_gain_vs_orientation.png Graphic file (type png)
 <use ../results/figures/fig02_gain_vs_orientation.png>
 Package pdftex.def Info: ../results/figures/fig02_gain_vs_orientation.png  used
- on input line 79.
+ on input line 83.
 (pdftex.def)             Requested size: 466.62503pt x 160.34299pt.
-<../results/figures/fig03_anisotropy_vs_frequency.png, id=139, 615.37904pt x 25
+<../results/figures/fig03_anisotropy_vs_frequency.png, id=141, 615.37904pt x 25
 7.2812pt>
 File: ../results/figures/fig03_anisotropy_vs_frequency.png Graphic file (type p
 ng)
 <use ../results/figures/fig03_anisotropy_vs_frequency.png>
 Package pdftex.def Info: ../results/figures/fig03_anisotropy_vs_frequency.png  
-used on input line 108.
+used on input line 112.
 (pdftex.def)             Requested size: 396.63411pt x 165.82536pt.
  [4 <../results/figures/fig02_gain_vs_orientation.png>]
-<../results/figures/fig04_disk_polar_response.png, id=154, 753.0534pt x 274.626
+<../results/figures/fig04_disk_polar_response.png, id=155, 753.0534pt x 274.626
 pt>
 File: ../results/figures/fig04_disk_polar_response.png Graphic file (type png)
 <use ../results/figures/fig04_disk_polar_response.png>
 Package pdftex.def Info: ../results/figures/fig04_disk_polar_response.png  used
- on input line 114.
+ on input line 118.
 (pdftex.def)             Requested size: 466.62503pt x 170.17416pt.
-<../results/figures/fig05_edge_detection.png, id=155, 773.65034pt x 257.2812pt>
+<../results/figures/fig05_edge_detection.png, id=156, 773.65034pt x 257.2812pt>
 
 File: ../results/figures/fig05_edge_detection.png Graphic file (type png)
 <use ../results/figures/fig05_edge_detection.png>
 Package pdftex.def Info: ../results/figures/fig05_edge_detection.png  used on i
-nput line 116.
+nput line 120.
 (pdftex.def)             Requested size: 466.62503pt x 155.18254pt.
 
-Overfull \hbox (7.59807pt too wide) in paragraph at lines 121--142
+Overfull \hbox (7.59807pt too wide) in paragraph at lines 125--146
  [][] 
  []
 
-<../results/figures/fig11_edge_maps.png, id=156, 602.0091pt x 405.4347pt>
+<../results/figures/fig11_edge_maps.png, id=157, 602.0091pt x 405.4347pt>
 File: ../results/figures/fig11_edge_maps.png Graphic file (type png)
 <use ../results/figures/fig11_edge_maps.png>
 Package pdftex.def Info: ../results/figures/fig11_edge_maps.png  used on input 
-line 143.
+line 147.
 (pdftex.def)             Requested size: 419.95967pt x 282.83107pt.
 [5 <../results/figures/fig03_anisotropy_vs_frequency.png>]
-<../results/figures/fig06_denoise_delta.png, id=167, 672.111pt x 257.2812pt>
+<../results/figures/fig06_denoise_delta.png, id=170, 672.111pt x 257.2812pt>
 File: ../results/figures/fig06_denoise_delta.png Graphic file (type png)
 <use ../results/figures/fig06_denoise_delta.png>
 Package pdftex.def Info: ../results/figures/fig06_denoise_delta.png  used on in
-put line 152.
+put line 156.
 (pdftex.def)             Requested size: 419.95967pt x 160.7611pt.
  [6 <../results/figures/fig04_disk_polar_response.png> <../results/figures/fig0
 5_edge_detection.png>]
-<../results/figures/fig08_morphology_orientation.png, id=187, 740.0448pt x 251.
+<../results/figures/fig08_morphology_orientation.png, id=189, 740.0448pt x 251.
 86095pt>
 File: ../results/figures/fig08_morphology_orientation.png Graphic file (type pn
 g)
 <use ../results/figures/fig08_morphology_orientation.png>
 Package pdftex.def Info: ../results/figures/fig08_morphology_orientation.png  u
-sed on input line 228.
+sed on input line 232.
 (pdftex.def)             Requested size: 466.62503pt x 158.80774pt.
-<../results/figures/fig07_rotation_equivariance.png, id=190, 655.85025pt x 261.
+ [7]
+<../results/figures/fig07_rotation_equivariance.png, id=200, 655.85025pt x 261.
 6174pt>
 File: ../results/figures/fig07_rotation_equivariance.png Graphic file (type png
 )
 <use ../results/figures/fig07_rotation_equivariance.png>
 Package pdftex.def Info: ../results/figures/fig07_rotation_equivariance.png  us
-ed on input line 271.
+ed on input line 275.
 (pdftex.def)             Requested size: 419.95967pt x 167.51839pt.
- [7]
-<../results/figures/fig09_sampling_efficiency.png, id=203, 739.3221pt x 293.777
+ [8 <../results/figures/fig11_edge_maps.png>]
+<../results/figures/fig09_sampling_efficiency.png, id=215, 739.3221pt x 293.777
 56pt>
 File: ../results/figures/fig09_sampling_efficiency.png Graphic file (type png)
 <use ../results/figures/fig09_sampling_efficiency.png>
 Package pdftex.def Info: ../results/figures/fig09_sampling_efficiency.png  used
- on input line 316.
+ on input line 320.
 (pdftex.def)             Requested size: 466.62503pt x 185.41702pt.
-<../results/figures/fig12_denoise_qualitative.png, id=204, 618.26985pt x 416.27
+<../results/figures/fig12_denoise_qualitative.png, id=216, 618.26985pt x 416.27
 52pt>
 File: ../results/figures/fig12_denoise_qualitative.png Graphic file (type png)
 <use ../results/figures/fig12_denoise_qualitative.png>
 Package pdftex.def Info: ../results/figures/fig12_denoise_qualitative.png  used
- on input line 318.
+ on input line 322.
 (pdftex.def)             Requested size: 419.95967pt x 282.7585pt.
- [8 <../results/figures/fig11_edge_maps.png>]
-<../results/figures/fig10_cost.png, id=217, 465.4188pt x 260.53336pt>
+<../results/figures/fig10_cost.png, id=219, 465.4188pt x 260.53336pt>
 File: ../results/figures/fig10_cost.png Graphic file (type png)
 <use ../results/figures/fig10_cost.png>
 Package pdftex.def Info: ../results/figures/fig10_cost.png  used on input line 
-323.
+327.
 (pdftex.def)             Requested size: 349.96877pt x 195.90839pt.
  [9 <../results/figures/fig06_denoise_delta.png>] [10 <../results/figures/fig08
 _morphology_orientation.png>] [11 <../results/figures/fig07_rotation_equivarian
@@ -639,16 +639,16 @@ LaTeX2e <2025-11-01>
 L3 programming layer <2025-12-24>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: C355DE6C60221D84EC2682CC78632935;2919.
+(rerunfilecheck)             Checksum: E84A7DED0D86A81DD02523A5CA7985EB;3051.
  ) 
 Here is how much of TeX's memory you used:
- 14460 strings out of 467871
- 233966 string characters out of 5418376
- 718534 words of memory out of 5000000
- 42861 multiletter control sequences out of 15000+600000
- 647568 words of font info for 207 fonts, out of 8000000 for 9000
+ 14468 strings out of 467871
+ 234028 string characters out of 5418376
+ 714534 words of memory out of 5000000
+ 42862 multiletter control sequences out of 15000+600000
+ 647778 words of font info for 210 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 75i,10n,79p,2089b,472s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 75i,10n,79p,2294b,472s stack positions out of 10000i,1000n,20000p,200000b,200000s
  <C:\Users\haari\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\tcrm
 1095.pk><C:/Users/haari/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfon
 ts/cm/cmbx10.pfb><C:/Users/haari/AppData/Local/Programs/MiKTeX/fonts/type1/publ
@@ -669,9 +669,9 @@ X/fonts/type1/public/amsfonts/cm/cmsy7.pfb><C:/Users/haari/AppData/Local/Progra
 ms/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy8.pfb><C:/Users/haari/AppData/Loca
 l/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmti10.pfb><C:/Users/haari/App
 Data/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmtt10.pfb>
-Output written on main.pdf (15 pages, 3427718 bytes).
+Output written on main.pdf (15 pages, 3430113 bytes).
 PDF statistics:
- 358 PDF objects out of 1000 (max. 8388607)
- 81 named destinations out of 1000 (max. 500000)
- 43725 words of extra memory for PDF output out of 51595 (max. 10000000)
+ 363 PDF objects out of 1000 (max. 8388607)
+ 82 named destinations out of 1000 (max. 500000)
+ 43733 words of extra memory for PDF output out of 51595 (max. 10000000)
 
